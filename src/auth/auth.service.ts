@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database.provider';
 import jwt from 'jsonwebtoken';
+import type { SignOptions } from 'jsonwebtoken';
 import * as bcrypt from 'bcrypt';
 import dotenv from "dotenv";
 
@@ -22,15 +23,23 @@ export class AuthService {
     return null;
   }
 
-  signToken(payload: object, expiresIn = '1h'): string {
-    return jwt.sign(payload, process.env.JWT_SECRET, { expiresIn });
+  signToken(payload: object, expiresIn: SignOptions['expiresIn'] = '1h'): string {
+    return jwt.sign(payload, this.getJwtSecret(), { expiresIn });
   }
 
   verifyToken(token: string): any | null {
     try {
-      return jwt.verify(token, process.env.JWT_SECRET);
+      return jwt.verify(token, this.getJwtSecret());
     } catch {
       return null;
     }
+  }
+
+  private getJwtSecret(): string {
+    const secret = process.env.JWT_SECRET;
+    if (!secret) {
+      throw new Error('JWT_SECRET is not configured');
+    }
+    return secret;
   }
 }

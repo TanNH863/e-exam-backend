@@ -47,7 +47,18 @@ export class SubmissionService {
     });
 
     if (existingAttempt) {
-      throw new ConflictException('Exam already started by this student');
+      return {
+        id: existingAttempt.id,
+        examId,
+        studentId,
+        startedAt: existingAttempt.startedAt,
+        endsAt: existingAttempt.endsAt,
+        serverTime: now,
+        remainingSeconds: Math.max(
+          0,
+          Math.ceil((existingAttempt.endsAt.getTime() - now.getTime()) / 1000),
+        ),
+      };
     }
 
     // Calculate the strict deadline for specific student
@@ -70,6 +81,38 @@ export class SubmissionService {
       studentId,
       startedAt: submission.startedAt,
       endsAt: submission.endsAt,
+      serverTime: new Date(),
+      remainingSeconds: Math.max(
+        0,
+        Math.ceil((submission.endsAt.getTime() - Date.now()) / 1000),
+      ),
+    };
+  }
+
+  async getTimer(submissionId: string, studentId: string) {
+    const submission = await this.prisma.examSubmission.findFirst({
+      where: { id: submissionId, studentId },
+      select: { id: true, examId: true, endsAt: true, completedAt: true },
+    });
+
+    if (!submission) {
+      throw new BadRequestException('Exam attempt not found');
+    }
+
+    if (submission.completedAt) {
+      throw new ConflictException('This exam has already been submitted.');
+    }
+
+    const serverTime = new Date();
+    return {
+      submissionId: submission.id,
+      examId: submission.examId,
+      endsAt: submission.endsAt,
+      serverTime,
+      remainingSeconds: Math.max(
+        0,
+        Math.ceil((submission.endsAt.getTime() - serverTime.getTime()) / 1000),
+      ),
     };
   }
 

@@ -7,7 +7,7 @@ import { User } from '@prisma/client';
 export class GetUsersHandler implements IQueryHandler<GetUsersQuery> {
   constructor(private readonly userService: UserService) {}
 
-  async execute(query: GetUsersQuery): Promise<User[]> {
+  async execute(query: GetUsersQuery): Promise<{ totalItems: number, totalPages: number, users: User[] }> {
     const { pageNumber, pageSize } = query.params;
     return this.userService.findAll(pageNumber, pageSize);
   }

@@ -103,34 +103,29 @@ export class UserService {
     }
   }
 
-  // async findAll(): Promise<User[]> {
-  //   try {
-  //     return await this.prisma.user.findMany({
-  //       orderBy: {
-  //         createdAt: 'desc',
-  //       },
-  //     });
-  //   } catch (error) {
-  //       console.error('Error fetching users:', error);
-  //       throw new InternalServerErrorException('Failed to fetch users');
-  //   }
-  // }
-
-  async findAll(pageNumber: number, pageSize: number): Promise<User[]> {
+  async findAll(pageNumber: number, pageSize: number): Promise<{ totalItems: number, totalPages: number, users: User[] }> {
     try {
       // first page -> page 0
       // first page: pageNumber = 1 -> skip: 0 * pageSize = 0
       // second page: pageNumber = 2 -> skip: 1 * pageSize = pageSize
-      return await this.prisma.user.findMany({
-        skip: (pageNumber - 1) * pageSize,
-        take: pageSize,
-        orderBy: {
-          createdAt: 'desc',
-        },
-      });
+      const [response, totalItems] = await Promise.all([
+        this.prisma.user.findMany({
+          skip: (pageNumber - 1) * pageSize,
+          take: pageSize,
+          orderBy: {
+            createdAt: 'desc',
+          },
+        }),
+        this.prisma.user.count()
+      ]);
+      return {
+        totalItems: totalItems,
+        totalPages: Math.ceil(totalItems / pageSize),
+        users: response
+      };
     } catch (error) {
-        console.error('Error fetching users:', error);
-        throw new InternalServerErrorException('Failed to fetch users');
+      console.error('Error fetching users:', error);
+      throw new InternalServerErrorException('Failed to fetch users');
     }
   }
 
